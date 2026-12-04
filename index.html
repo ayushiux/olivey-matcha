@@ -5,70 +5,83 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f2e2cf">
   <title>OLIVEY — Scroll-Crafted Matcha</title>
-  <meta name="description" content="Scroll to craft a small-batch iced Strawberry Cloud Matcha, step by step.">
+  <meta name="description" content="Choose your iced Uji matcha at the top and scroll to pour each layer on sunlit travertine stone.">
   <link rel="stylesheet" href="style.css">
 </head>
-<body data-step="0">
-  <!-- Fixed Editorial Top Navigation -->
+<body data-step="0" data-flavor="strawberry">
+  <!-- Fixed Top Matcha Bar Navigation & Recipe Selector -->
   <header class="site-nav">
-    <a href="#step-1" class="brand">OLIVEY</a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="#step-1" data-nav="0" class="active">Glass</a>
-      <a href="#step-2" data-nav="1">Berry</a>
-      <a href="#step-3" data-nav="2">Milk</a>
-      <a href="#step-4" data-nav="3">Matcha</a>
-      <a href="#step-5" data-nav="4">Crown</a>
-    </nav>
-    <div class="nav-actions">
-      <button type="button" class="flavor-pill" id="flavor-cycle-btn" title="Switch foam flavor">
-        <span class="flavor-dot" id="flavor-dot"></span>
-        <span id="flavor-label">Strawberry Cloud</span>
+    <div class="nav-brand-group">
+      <a href="#step-1" class="brand">OLIVEY</a>
+      <span class="nav-divider" aria-hidden="true"></span>
+      <span class="bar-kicker">MATCHA BAR</span>
+    </div>
+
+    <div class="top-menu-bar" role="tablist" aria-label="Choose your matcha recipe">
+      <button type="button" class="menu-tab active" data-foam="strawberry" role="tab" aria-selected="true">
+        <span class="swatch swatch-strawberry"></span>
+        <span>Strawberry Cloud</span>
       </button>
-      <a href="#step-5" class="cta-pill">Order Cup</a>
+      <button type="button" class="menu-tab" data-foam="classic" role="tab" aria-selected="false">
+        <span class="swatch swatch-classic"></span>
+        <span>Classic Uji</span>
+      </button>
+      <button type="button" class="menu-tab" data-foam="ube" role="tab" aria-selected="false">
+        <span class="swatch swatch-ube"></span>
+        <span>Ube Velvet</span>
+      </button>
+      <button type="button" class="menu-tab" data-foam="vanilla" role="tab" aria-selected="false">
+        <span class="swatch swatch-vanilla"></span>
+        <span>Salted Cream</span>
+      </button>
+    </div>
+
+    <div class="nav-actions">
+      <span class="step-badge tabular" id="nav-step-badge">01 / 05</span>
     </div>
   </header>
 
-  <!-- Full-bleed sticky 3D WebGL stage (unframed, sits seamlessly across scroll bands) -->
+  <!-- Full-bleed sticky WebGL stage -->
   <div class="webgl-stage" id="webgl-stage" aria-hidden="true">
     <canvas id="drink-webgl"></canvas>
   </div>
 
   <!-- Right-rail step progress indicator -->
   <aside class="rail-dots" aria-label="Scroll progress">
-    <a href="#step-1" class="rail-dot active" data-dot="0" aria-label="Layer 1: Heavy Fluted Glass and Ice"></a>
-    <a href="#step-2" class="rail-dot" data-dot="1" aria-label="Layer 2: Crushed Berry Compote"></a>
-    <a href="#step-3" class="rail-dot" data-dot="2" aria-label="Layer 3: Barista Oat Milk"></a>
-    <a href="#step-4" class="rail-dot" data-dot="3" aria-label="Layer 4: Ceremonial Uji Matcha"></a>
-    <a href="#step-5" class="rail-dot" data-dot="4" aria-label="Layer 5: Whipped Cold Foam Crown"></a>
+    <a href="#step-1" class="rail-dot active" data-dot="0" title="01 Chilled Glass & Ice" aria-label="Layer 1: Chilled Glass and Ice"></a>
+    <a href="#step-2" class="rail-dot" data-dot="1" title="02 Base Infusion" aria-label="Layer 2: House Base Infusion"></a>
+    <a href="#step-3" class="rail-dot" data-dot="2" title="03 Barista Oat Milk" aria-label="Layer 3: Barista Oat Milk"></a>
+    <a href="#step-4" class="rail-dot" data-dot="3" title="04 Ceremonial Uji Matcha" aria-label="Layer 4: Ceremonial Uji Matcha"></a>
+    <a href="#step-5" class="rail-dot" data-dot="4" title="05 Finished at the Bar" aria-label="Layer 5: Finished at the Bar"></a>
   </aside>
 
   <main class="scroll-story" id="scroll-story">
-    <!-- LAYER 01: HEAVY FLUTED GLASS & CRYSTAL ICE -->
+    <!-- LAYER 01: CHILLED GLASS & CRYSTAL ICE -->
     <section class="story-band band-light" id="step-1" data-band="0">
       <div class="band-inner">
         <div class="copy-col">
-          <span class="step-kicker">LAYER 01 / CHILLED GLASS &amp; ICE</span>
+          <span class="step-kicker" id="step1-kicker">LAYER 01 / CHILLED GLASS &amp; ICE · STRAWBERRY CLOUD</span>
           <h1>BUILT FROM<br>THE ICE UP.</h1>
           <p class="lead">Wide-bottomed stemless borosilicate glass set on sunlit travertine stone, beaded with condensation and packed with crystal slow-melt ice.</p>
           <div class="meta-strip">
             <div><strong class="tabular">36°F</strong><span>Tempered tumbler</span></div>
-            <div><strong class="tabular">6 cubes</strong><span>Crystal slow-melt</span></div>
+            <div><strong id="step1-recipe-preview">Ruby Berry + Foam</strong><span>Selected above · Scroll ↓</span></div>
           </div>
         </div>
         <div class="visual-spacer"></div>
       </div>
     </section>
 
-    <!-- LAYER 02: HOUSE BERRY COMPOTE -->
+    <!-- LAYER 02: HOUSE BASE INFUSION (Adapts to selected drink!) -->
     <section class="story-band band-blush" id="step-2" data-band="1">
       <div class="band-inner">
         <div class="copy-col">
-          <span class="step-kicker">LAYER 02 / MACERATED FRUIT</span>
-          <h2>CRUSHED AT<br>THE BASE.</h2>
-          <p class="lead">Spoonfuls of ruby strawberry reduction settle across the heavy glass floor, staining the lower ice in jammy ribbons.</p>
+          <span class="step-kicker" id="step2-kicker">LAYER 02 / MACERATED FRUIT</span>
+          <h2 id="step2-title">CRUSHED AT<br>THE BASE.</h2>
+          <p class="lead" id="step2-lead">Spoonfuls of ruby strawberry reduction arc over the ice and pool across the heavy glass floor, staining the lower cubes in jammy ribbons.</p>
           <div class="meta-strip">
-            <div><strong class="tabular">35 ml</strong><span>House reduction</span></div>
-            <div><strong>Sun-ripened</strong><span>Real fruit seeds</span></div>
+            <div><strong class="tabular" id="step2-meta1-val">35 ml</strong><span id="step2-meta1-lbl">House reduction</span></div>
+            <div><strong id="step2-meta2-val">Sun-ripened</strong><span id="step2-meta2-lbl">Real fruit seeds</span></div>
           </div>
         </div>
         <div class="visual-spacer"></div>
@@ -81,7 +94,7 @@
         <div class="copy-col">
           <span class="step-kicker">LAYER 03 / BARISTA OAT CLOUD</span>
           <h2>SILK IN<br>THE GLASS.</h2>
-          <p class="lead">Cold-pressed oat milk cascades over the cubes, floating above the crimson fruit in a cool ivory gradient.</p>
+          <p class="lead">Cold-pressed oat milk arcs in from the pitcher, billowing softly around the crystal ice cubes and floating above the base.</p>
           <div class="meta-strip">
             <div><strong class="tabular">140 ml</strong><span>Velvet oat</span></div>
             <div><strong>Unsweetened</strong><span>Clean finish</span></div>
@@ -97,7 +110,7 @@
         <div class="copy-col">
           <span class="step-kicker">LAYER 04 / FIRST-HARVEST UJI</span>
           <h2>POURED TO<br>LINGER.</h2>
-          <p class="lead">Stone-milled Uji matcha whisked at 170°F streams down from above, suspending in deep emerald ribbons above the milk.</p>
+          <p class="lead">Stone-milled Okumidori matcha whisked at 170°F arcs from the chawan spout, curling into the cold milk in deep emerald ribbons.</p>
           <div class="meta-strip">
             <div><strong class="tabular">4.0 g</strong><span>Okumidori</span></div>
             <div><strong class="tabular">80-prong</strong><span>Bamboo chasen</span></div>
@@ -107,24 +120,25 @@
       </div>
     </section>
 
-    <!-- LAYER 05: COLD FOAM CROWN & FINISH -->
+    <!-- LAYER 05: FINISHED CUP & BAR TICKET (No bottom selector!) -->
     <section class="story-band band-finale" id="step-5" data-band="4">
       <div class="band-inner finale-layout">
         <div class="copy-col">
-          <span class="step-kicker">LAYER 05 / FINISHED AT THE BAR</span>
-          <h2>CROWNED<br>IN CLOUD.</h2>
-          <p class="lead">Finished on sunlit travertine with a clear borosilicate straw — switch between Classic Uji, Strawberry Foam, Ube Whip, or Salted Cream.</p>
-          <div class="finale-controls">
-            <div class="foam-switcher" role="group" aria-label="Choose cold foam">
-              <button type="button" class="chip active" data-foam="strawberry">Strawberry Foam</button>
-              <button type="button" class="chip" data-foam="classic">Classic Uji</button>
-              <button type="button" class="chip" data-foam="ube">Ube Whip</button>
-              <button type="button" class="chip" data-foam="vanilla">Salted Cream</button>
+          <span class="step-kicker" id="step5-kicker">LAYER 05 / FINISHED AT THE BAR</span>
+          <h2 id="step5-title">CROWNED<br>IN CLOUD.</h2>
+          <p class="lead" id="step5-lead">Whipped strawberry sea-salt cold foam settles across the rim as a clear borosilicate glass straw slides into the sunlit cup.</p>
+
+          <div class="bar-ticket" aria-live="polite">
+            <div class="ticket-row">
+              <span class="ticket-order tabular" id="ticket-order">CUP #01 · STRAWBERRY CLOUD</span>
+              <span class="ticket-temp tabular">ICED · 12 OZ</span>
             </div>
-            <div class="cta-row">
-              <button type="button" class="btn-solid" id="replay-pour-btn">Replay the pour ↑</button>
-              <span class="studio-note">Crafted by The Olivey Studio</span>
-            </div>
+            <div class="ticket-build" id="ticket-build">Ruby Berry · Velvet Oat · First-Harvest Uji · Sea-Salt Berry Foam</div>
+          </div>
+
+          <div class="cta-row">
+            <button type="button" class="btn-solid" id="replay-pour-btn">Pour from the top ↑</button>
+            <span class="studio-note">Crafted by The Olivey Studio</span>
           </div>
         </div>
         <div class="visual-spacer"></div>
