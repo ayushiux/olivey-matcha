@@ -12,239 +12,393 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
-scene.environmentIntensity = 0.85;
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.025).texture;
+scene.environmentIntensity = 1.15;
 
-const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.1, 60);
-camera.position.set(0, 0.55, 8.8);
+const camera = new THREE.PerspectiveCamera(29, window.innerWidth / window.innerHeight, 0.1, 60);
+camera.position.set(0, 0.42, 8.9);
 
-// Studio lighting
-const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.65);
-keyLight.position.set(4.2, 7.2, 6.4);
+// Studio lighting with crisp glassware rim & overhead key
+const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.8);
+keyLight.position.set(4.5, 7.6, 6.2);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1024, 1024);
 scene.add(keyLight);
 
-const rimLight = new THREE.DirectionalLight(0xe4f7dc, 1.65);
-rimLight.position.set(-5.2, 4.6, -3.0);
-scene.add(rimLight);
+const leftStripLight = new THREE.DirectionalLight(0xeef8ff, 2.1);
+leftStripLight.position.set(-5.6, 3.8, 3.2);
+scene.add(leftStripLight);
 
-const bounceLight = new THREE.DirectionalLight(0xfff1f4, 0.85);
-bounceLight.position.set(1.5, -3.5, 4.5);
+const backRimLight = new THREE.DirectionalLight(0xdff5d8, 1.75);
+backRimLight.position.set(0.8, 5.2, -5.0);
+scene.add(backRimLight);
+
+const bounceLight = new THREE.DirectionalLight(0xfff0f3, 0.9);
+bounceLight.position.set(1.5, -4.0, 4.5);
 scene.add(bounceLight);
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.52));
+scene.add(new THREE.AmbientLight(0xffffff, 0.48));
 
 // Root assembly positioned dynamically on right side (desktop) or lower-center (mobile)
 const cupRoot = new THREE.Group();
 scene.add(cupRoot);
 
-// Cup dimensions (tapered cafe glass)
-const H = 3.15;
-const R_BOT = 0.86;
-const R_TOP = 1.18;
-const rAt = (yNorm) => R_BOT + (R_TOP - R_BOT) * yNorm; // yNorm 0..1
+// Realistic heavy-bottomed fluted cafe glass dimensions
+const H = 3.28;
+const R_BOT = 0.87;
+const R_TOP = 1.17;
+const WALL_THICK = 0.068; // Visible thick borosilicate glass wall!
+const SHAM_TOP_NORM = 0.115; // Thick solid crystal sham base (bottom 11.5% of tumbler)
+const rOuterAt = (yNorm) => R_BOT + (R_TOP - R_BOT) * yNorm;
+const rInnerAt = (yNorm) => rOuterAt(yNorm) - WALL_THICK;
 
-// Soft contact shadow under ceramic coaster
-function makeShadowTexture() {
+// Soft contact shadow + subtle emerald-clear glass caustic glow on the surface below
+function makeContactShadowTexture() {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
+  c.width = 512;
+  c.height = 512;
   const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(128, 128, 14, 128, 128, 118);
-  g.addColorStop(0, 'rgba(18, 28, 18, 0.36)');
-  g.addColorStop(0.5, 'rgba(18, 28, 18, 0.14)');
-  g.addColorStop(1, 'rgba(18, 28, 18, 0)');
+
+  const g = ctx.createRadialGradient(256, 256, 28, 256, 256, 236);
+  g.addColorStop(0, 'rgba(14, 22, 15, 0.46)');
+  g.addColorStop(0.42, 'rgba(18, 28, 19, 0.22)');
+  g.addColorStop(0.75, 'rgba(18, 28, 19, 0.06)');
+  g.addColorStop(1, 'rgba(18, 28, 19, 0)');
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Refracted glass caustic crescent on right-front
+  const cg = ctx.createRadialGradient(305, 280, 8, 305, 280, 95);
+  cg.addColorStop(0, 'rgba(225, 245, 220, 0.28)');
+  cg.addColorStop(1, 'rgba(225, 245, 220, 0)');
+  ctx.fillStyle = cg;
+  ctx.fillRect(0, 0, 512, 512);
+
   return new THREE.CanvasTexture(c);
 }
 
 const shadowPlane = new THREE.Mesh(
-  new THREE.PlaneGeometry(3.5, 3.5),
-  new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false })
+  new THREE.PlaneGeometry(3.8, 3.8),
+  new THREE.MeshBasicMaterial({ map: makeContactShadowTexture(), transparent: true, depthWrite: false })
 );
 shadowPlane.rotation.x = -Math.PI / 2;
-shadowPlane.position.y = -H / 2 - 0.24;
+shadowPlane.position.y = -H / 2 - 0.19;
 cupRoot.add(shadowPlane);
 
-// Glazed Ceramic Stoneware Coaster
-const coasterMat = new THREE.MeshPhysicalMaterial({
-  color: 0xe7dfd0,
-  roughness: 0.42,
-  metalness: 0.02,
-  clearcoat: 0.35,
-  clearcoatRoughness: 0.25,
-});
-const coaster = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 1.08, 0.14, 64), coasterMat);
-coaster.position.y = -H / 2 - 0.15;
+// Hand-thrown speckled ceramic coaster with subtle recessed lip
+function makeCeramicSpeckleTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#e7dfd0';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 650; i++) {
+    const x = (Math.sin(i * 91.7) * 0.5 + 0.5) * 512;
+    const y = (Math.cos(i * 47.3) * 0.5 + 0.5) * 512;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(92, 78, 62, 0.28)' : 'rgba(130, 115, 96, 0.18)';
+    ctx.beginPath();
+    ctx.arc(x, y, 0.8 + (i % 3) * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const coasterPts = [
+  new THREE.Vector2(0.0, -0.08),
+  new THREE.Vector2(1.06, -0.08),
+  new THREE.Vector2(1.13, -0.02),
+  new THREE.Vector2(1.14, 0.05),
+  new THREE.Vector2(1.05, 0.06),
+  new THREE.Vector2(0.98, 0.02),
+  new THREE.Vector2(0.0, 0.02),
+];
+const coaster = new THREE.Mesh(
+  new THREE.LatheGeometry(coasterPts, 72),
+  new THREE.MeshPhysicalMaterial({
+    map: makeCeramicSpeckleTexture(),
+    roughness: 0.52,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.3,
+  })
+);
+coaster.position.y = -H / 2 - 0.10;
 coaster.receiveShadow = true;
 cupRoot.add(coaster);
 
-// Fluted specular & bump texture for authentic ribbed cafe glassware
-function makeFlutedNormalBump() {
-  const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 256;
-  const ctx = c.getContext('2d');
-  const img = ctx.createImageData(1024, 256);
-  const ribs = 32;
-  for (let y = 0; y < 256; y++) {
-    for (let x = 0; x < 1024; x++) {
-      const u = x / 1024;
-      const wave = Math.pow(Math.abs(Math.sin(u * Math.PI * ribs)), 0.75);
-      const v = Math.round(80 + wave * 170);
-      const idx = (y * 1024 + x) * 4;
-      img.data[idx] = v;
-      img.data[idx + 1] = v;
-      img.data[idx + 2] = v;
-      img.data[idx + 3] = 255;
+// ============================================================================
+// 1. REALISTIC SCULPTED FLUTED GLASS TUMBLER (True 3D Ribbed Geometry + Fresnel)
+// ============================================================================
+function createFlutedShellGeometry({
+  rBot,
+  rTop,
+  height,
+  yOffset = 0,
+  flutes = 28,
+  fluteAmp = 0.014,
+  radialSegs = 224,
+  heightSegs = 40,
+  openEnded = true,
+}) {
+  const geo = new THREE.CylinderGeometry(rTop, rBot, height, radialSegs, heightSegs, openEnded);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    if (r > 0.0001) {
+      const theta = Math.atan2(z, x);
+      const yNorm = (y + height / 2) / height;
+      // Smoothly taper flutes out near the very lip and heavy sham base, like real pressed café glassware!
+      const edgeFade = Math.sin(Math.min(1, yNorm / 0.10) * (Math.PI / 2)) *
+                       Math.sin(Math.min(1, (1 - yNorm) / 0.09) * (Math.PI / 2));
+      // Scalloped convex outer flutes
+      const rib = (Math.abs(Math.cos(theta * (flutes / 2))) - 0.5) * 2.0;
+      const newR = r + rib * fluteAmp * edgeFade;
+      pos.setX(i, (x / r) * newR);
+      pos.setZ(i, (z / r) * newR);
     }
+    pos.setY(i, y + yOffset);
   }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  return tex;
+  geo.computeVertexNormals();
+  return geo;
 }
-const flutedBump = makeFlutedNormalBump();
 
-// Specular glass highlight streak map (avoids Three.js transmission pass washing out inner drink colors)
-function makeGlassHighlightMap() {
+// High-contrast studio glass reflection + Fresnel edge tint map
+function makeRealisticGlassMap() {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 512;
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 1024, 512);
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+  // Subtle green-tinted borosilicate edge absorption on left & right silhouettes
+  const baseG = ctx.createLinearGradient(0, 0, 1024, 0);
+  baseG.addColorStop(0.00, 'rgba(195, 224, 206, 0.34)');
+  baseG.addColorStop(0.11, 'rgba(240, 248, 243, 0.08)');
+  baseG.addColorStop(0.18, 'rgba(255, 255, 255, 0.56)'); // Primary left softbox specular bar
+  baseG.addColorStop(0.23, 'rgba(255, 255, 255, 0.04)');
+  baseG.addColorStop(0.50, 'rgba(255, 255, 255, 0.02)');
+  baseG.addColorStop(0.77, 'rgba(255, 255, 255, 0.05)');
+  baseG.addColorStop(0.83, 'rgba(255, 255, 255, 0.42)'); // Secondary right rim highlight
+  baseG.addColorStop(0.90, 'rgba(215, 236, 222, 0.14)');
+  baseG.addColorStop(1.00, 'rgba(195, 224, 206, 0.34)');
+  ctx.fillStyle = baseG;
   ctx.fillRect(0, 0, 1024, 512);
 
-  const streaks = [
-    { x: 170, w: 66, a: 0.44 },
-    { x: 245, w: 22, a: 0.25 },
-    { x: 512, w: 28, a: 0.14 },
-    { x: 790, w: 54, a: 0.36 },
-    { x: 855, w: 18, a: 0.22 },
-  ];
-  for (const s of streaks) {
-    const g = ctx.createLinearGradient(s.x - s.w, 0, s.x + s.w, 0);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.5, `rgba(255,255,255,${s.a})`);
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(s.x - s.w, 0, s.w * 2, 512);
-  }
-
-  for (let i = 0; i < 140; i++) {
-    const x = (Math.sin(i * 12.9898) * 0.5 + 0.5) * 1024;
-    const y = (Math.sin(i * 78.233) * 0.5 + 0.5) * 460 + 26;
-    const r = 1.6 + (i % 4) * 1.1;
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Crisp thin razor secondary reflection line
+  const razor = ctx.createLinearGradient(252, 0, 270, 0);
+  razor.addColorStop(0, 'rgba(255,255,255,0)');
+  razor.addColorStop(0.5, 'rgba(255,255,255,0.48)');
+  razor.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = razor;
+  ctx.fillRect(252, 18, 18, 476);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
   return tex;
 }
-const glassStreakMap = makeGlassHighlightMap();
+const glassReflectionMap = makeRealisticGlassMap();
 
-const glassBackMat = new THREE.MeshPhysicalMaterial({
-  color: 0xe7efe5,
-  transparent: true,
-  opacity: 0.16,
-  roughness: 0.14,
-  bumpMap: flutedBump,
-  bumpScale: 0.012,
-  clearcoat: 1.0,
-  depthWrite: false,
-  side: THREE.BackSide,
-});
+// Back interior wall of glass (subtle optical depth + thick wall silhouette)
+const glassBackShell = new THREE.Mesh(
+  createFlutedShellGeometry({
+    rBot: R_BOT - WALL_THICK * 0.45,
+    rTop: R_TOP - WALL_THICK * 0.45,
+    height: H * (1 - SHAM_TOP_NORM),
+    yOffset: (H * SHAM_TOP_NORM) / 2,
+    flutes: 28,
+    fluteAmp: 0.008,
+  }),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xdcebe0,
+    transparent: true,
+    opacity: 0.17,
+    roughness: 0.08,
+    metalness: 0.05,
+    clearcoat: 1.0,
+    envMapIntensity: 1.5,
+    depthWrite: false,
+    side: THREE.BackSide,
+  })
+);
+glassBackShell.renderOrder = 1;
+cupRoot.add(glassBackShell);
 
+// Heavy solid crystal sham base at the bottom of the glass (with concave inner optical dome!)
+const shamHeight = H * SHAM_TOP_NORM;
+const shamPts = [
+  new THREE.Vector2(0.0, -H / 2),
+  new THREE.Vector2(R_BOT * 0.94, -H / 2),
+  new THREE.Vector2(R_BOT, -H / 2 + 0.045),
+  new THREE.Vector2(rOuterAt(SHAM_TOP_NORM), -H / 2 + shamHeight),
+  new THREE.Vector2(rInnerAt(SHAM_TOP_NORM), -H / 2 + shamHeight),
+  new THREE.Vector2(rInnerAt(SHAM_TOP_NORM) * 0.65, -H / 2 + shamHeight - 0.055),
+  new THREE.Vector2(0.0, -H / 2 + shamHeight - 0.075),
+];
+const glassShamMesh = new THREE.Mesh(
+  new THREE.LatheGeometry(shamPts, 96),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xd3e6d8,
+    transparent: true,
+    opacity: 0.56,
+    roughness: 0.06,
+    metalness: 0.08,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    envMapIntensity: 2.5,
+    depthWrite: false,
+  })
+);
+glassShamMesh.renderOrder = 7;
+cupRoot.add(glassShamMesh);
+
+// Bright internal refractive cushion ring inside the sham base (gives real thick-bottomed barware look!)
+const shamRefractRing = new THREE.Mesh(
+  new THREE.TorusGeometry(R_BOT * 0.72, 0.048, 20, 72),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xf4fbf6,
+    transparent: true,
+    opacity: 0.55,
+    roughness: 0.04,
+    clearcoat: 1.0,
+    envMapIntensity: 2.8,
+    depthWrite: false,
+  })
+);
+shamRefractRing.rotation.x = Math.PI / 2;
+shamRefractRing.scale.set(1, 1, 0.65);
+shamRefractRing.position.y = -H / 2 + shamHeight * 0.46;
+shamRefractRing.renderOrder = 7;
+cupRoot.add(shamRefractRing);
+
+// Outer sculpted 3D fluted glass wall (FrontSide with custom Fresnel shader boost + physical clearcoat)
 const glassFrontMat = new THREE.MeshPhysicalMaterial({
   color: 0xffffff,
-  map: glassStreakMap,
+  map: glassReflectionMap,
   transparent: true,
-  opacity: 0.52,
-  roughness: 0.05,
-  metalness: 0.04,
-  bumpMap: flutedBump,
-  bumpScale: 0.018,
+  opacity: 0.44,
+  roughness: 0.035,
+  metalness: 0.06,
   clearcoat: 1.0,
-  clearcoatRoughness: 0.04,
-  envMapIntensity: 1.9,
+  clearcoatRoughness: 0.025,
+  envMapIntensity: 2.45,
   depthWrite: false,
   side: THREE.FrontSide,
 });
 
-const glassPuckMat = new THREE.MeshPhysicalMaterial({
-  color: 0xdbe8d8,
-  transparent: true,
-  opacity: 0.46,
-  roughness: 0.12,
-  clearcoat: 1.0,
-  clearcoatRoughness: 0.06,
-  envMapIntensity: 1.8,
-  depthWrite: false,
-});
-const glassBasePuck = new THREE.Mesh(new THREE.CylinderGeometry(R_BOT * 0.98, R_BOT * 0.94, 0.22, 64), glassPuckMat);
-glassBasePuck.position.y = -H / 2 + 0.05;
-glassBasePuck.renderOrder = 1;
-cupRoot.add(glassBasePuck);
+// Inject view-dependent Fresnel edge refraction so the thick glass edges glow like real crystal on both light & dark bands!
+glassFrontMat.onBeforeCompile = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <dithering_fragment>',
+    `
+    float viewDot = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+    float fresnel = pow(1.0 - viewDot, 2.7);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.89, 0.96, 0.91), fresnel * 0.68);
+    gl_FragColor.a = clamp(gl_FragColor.a + fresnel * 0.54, 0.0, 0.92);
+    #include <dithering_fragment>
+    `
+  );
+};
 
-// Open-topped fluted outer glass cylinder (split back + front shells for crisp depth sorting)
-const outerGlassGeo = new THREE.CylinderGeometry(R_TOP, R_BOT, H, 72, 1, true);
-const innerGlassBack = new THREE.Mesh(outerGlassGeo, glassBackMat);
-innerGlassBack.renderOrder = 1;
-cupRoot.add(innerGlassBack);
-
-const outerGlass = new THREE.Mesh(outerGlassGeo, glassFrontMat);
-outerGlass.renderOrder = 8;
+const outerGlass = new THREE.Mesh(
+  createFlutedShellGeometry({
+    rBot: R_BOT,
+    rTop: R_TOP,
+    height: H,
+    yOffset: 0,
+    flutes: 28,
+    fluteAmp: 0.015,
+  }),
+  glassFrontMat
+);
+outerGlass.renderOrder = 9;
 cupRoot.add(outerGlass);
 
-// Rounded glass lip torus at rim
+// Thick fire-polished rounded glass lip at the rim
 const lipRing = new THREE.Mesh(
-  new THREE.TorusGeometry(R_TOP, 0.036, 20, 72),
+  new THREE.TorusGeometry(R_TOP - WALL_THICK * 0.42, WALL_THICK * 0.56, 28, 96),
   new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
+    color: 0xf4faf5,
     transparent: true,
-    opacity: 0.76,
-    roughness: 0.05,
+    opacity: 0.82,
+    roughness: 0.03,
+    metalness: 0.08,
     clearcoat: 1.0,
-    envMapIntensity: 2.2,
+    envMapIntensity: 2.8,
   })
 );
 lipRing.rotation.x = Math.PI / 2;
 lipRing.position.y = H / 2;
-lipRing.renderOrder = 9;
+lipRing.renderOrder = 10;
 cupRoot.add(lipRing);
 
-// 1. CRYSTAL ICE CUBES (Step 1)
+// Real 3D chilled condensation beads clinging to the outside of the fluted tumbler!
+const dropletGeo = new THREE.SphereGeometry(0.014, 10, 10);
+const dropletMat = new THREE.MeshPhysicalMaterial({
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.34,
+  roughness: 0.03,
+  clearcoat: 1.0,
+  envMapIntensity: 2.2,
+  depthWrite: false,
+});
+const dropletCount = 160;
+const condensationMesh = new THREE.InstancedMesh(dropletGeo, dropletMat, dropletCount);
+const dummy = new THREE.Object3D();
+const hash01 = (n) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+};
+for (let i = 0; i < dropletCount; i++) {
+  const yNorm = 0.13 + hash01(i * 3.17) * 0.78;
+  const theta = hash01(i * 7.91 + 19.3) * Math.PI * 2;
+  // Keep droplets lighter over the front receipt sticker zone so text stays razor-sharp
+  const inStickerZone = Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta)) - Math.PI / 2) < 0.44 && yNorm > 0.25 && yNorm < 0.56;
+  const r = rOuterAt(yNorm) + 0.005;
+  const y = -H / 2 + H * yNorm;
+  dummy.position.set(Math.cos(theta) * r, y, Math.sin(theta) * r);
+  dummy.lookAt(0, y, 0);
+  const s = inStickerZone ? 0.001 : 0.38 + hash01(i * 13.7) * 0.85;
+  dummy.scale.set(s, s * 1.24, s * 0.46);
+  dummy.updateMatrix();
+  condensationMesh.setMatrixAt(i, dummy.matrix);
+}
+condensationMesh.renderOrder = 10;
+cupRoot.add(condensationMesh);
+
+// ============================================================================
+// 2. LAYER 01: SCULPTED CRYSTAL ICE CUBES (With internal frost core)
+// ============================================================================
 const iceGroup = new THREE.Group();
 cupRoot.add(iceGroup);
 
 const iceMat = new THREE.MeshPhysicalMaterial({
-  color: 0xdff2fa,
+  color: 0xe6f6fc,
   transparent: true,
-  opacity: 0.74,
-  roughness: 0.07,
-  metalness: 0.04,
+  opacity: 0.76,
+  roughness: 0.06,
+  metalness: 0.05,
   clearcoat: 1.0,
-  clearcoatRoughness: 0.04,
-  envMapIntensity: 2.3,
+  clearcoatRoughness: 0.03,
+  envMapIntensity: 2.6,
+});
+const iceCoreMat = new THREE.MeshBasicMaterial({
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.34,
 });
 
-function makeRoundedCubeGeo(size = 0.54, bevel = 0.08) {
+function makeSculptedIceGeo(size = 0.55, bevel = 0.09) {
   const s = size - bevel * 2;
   const shape = new THREE.Shape();
   const r = bevel;
@@ -266,63 +420,150 @@ function makeRoundedCubeGeo(size = 0.54, bevel = 0.08) {
     curveSegments: 16,
   });
   geo.center();
+  // Subtle organic melt facets so cubes look like real cafe ice rather than CAD blocks
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const vx = p.getX(i);
+    const vy = p.getY(i);
+    const vz = p.getZ(i);
+    const n = 1 + 0.045 * Math.sin(vx * 7.2 + vy * 5.4) * Math.cos(vz * 6.8);
+    p.setXYZ(i, vx * n, vy * n, vz * n);
+  }
+  geo.computeVertexNormals();
   return geo;
 }
 
-const cubeGeo = makeRoundedCubeGeo(0.56, 0.09);
+const cubeGeo = makeSculptedIceGeo(0.55, 0.095);
+const coreGeo = new THREE.SphereGeometry(0.14, 14, 14);
 const cubeConfigs = [
-  { x: -0.26, yRest: -0.92, yFloat: -0.05, z: 0.18, rx: 0.4, ry: 0.5, rz: -0.2 },
-  { x: 0.28, yRest: -0.86, yFloat: 0.08, z: -0.14, rx: -0.3, ry: 0.9, rz: 0.35 },
-  { x: -0.04, yRest: -0.48, yFloat: 0.26, z: -0.22, rx: 0.65, ry: -0.4, rz: 0.15 },
-  { x: 0.24, yRest: -0.38, yFloat: 0.38, z: 0.24, rx: -0.45, ry: 0.25, rz: -0.4 },
-  { x: -0.30, yRest: -0.24, yFloat: 0.48, z: -0.04, rx: 0.22, ry: 1.1, rz: 0.28 },
-  { x: 0.02, yRest: -0.02, yFloat: 0.62, z: 0.12, rx: -0.28, ry: -0.7, rz: 0.42 },
+  { x: -0.25, yRest: -0.88, yFloat: -0.02, z: 0.19, rx: 0.42, ry: 0.52, rz: -0.22 },
+  { x: 0.27, yRest: -0.82, yFloat: 0.12, z: -0.15, rx: -0.32, ry: 0.92, rz: 0.36 },
+  { x: -0.03, yRest: -0.46, yFloat: 0.28, z: -0.21, rx: 0.65, ry: -0.42, rz: 0.16 },
+  { x: 0.23, yRest: -0.35, yFloat: 0.42, z: 0.23, rx: -0.46, ry: 0.25, rz: -0.40 },
+  { x: -0.29, yRest: -0.20, yFloat: 0.52, z: -0.04, rx: 0.22, ry: 1.12, rz: 0.28 },
+  { x: 0.03, yRest: 0.02, yFloat: 0.66, z: 0.13, rx: -0.28, ry: -0.72, rz: 0.42 },
 ];
 const iceMeshes = cubeConfigs.map((cfg) => {
-  const m = new THREE.Mesh(cubeGeo, iceMat);
-  m.position.set(cfg.x, cfg.yRest, cfg.z);
-  m.rotation.set(cfg.rx, cfg.ry, cfg.rz);
-  m.renderOrder = 3;
-  iceGroup.add(m);
-  return { mesh: m, cfg };
+  const grp = new THREE.Group();
+  const shell = new THREE.Mesh(cubeGeo, iceMat);
+  const core = new THREE.Mesh(coreGeo, iceCoreMat);
+  core.scale.set(1.2, 0.8, 1.0);
+  grp.add(core, shell);
+  grp.position.set(cfg.x, cfg.yRest, cfg.z);
+  grp.rotation.set(cfg.rx, cfg.ry, cfg.rz);
+  shell.renderOrder = 4;
+  core.renderOrder = 3;
+  iceGroup.add(grp);
+  return { mesh: grp, cfg };
 });
 
-// 2. LAYERED LIQUIDS: OAT MILK + SWIRLED UJI MATCHA + WHIPPED COLD FOAM
-// Using custom procedural canvas textures for organic marbling & pore detail!
-function makeMatchaMarbleTexture() {
+// ============================================================================
+// 3. PROGRESSIVE DRINK LAYERS (Compote -> Oat Milk -> Uji Matcha -> Cold Foam)
+// ============================================================================
+const FLAVORS = {
+  strawberry: {
+    label: 'Strawberry Cloud',
+    compoteTop: '#c92a49',
+    compoteDeep: '#6c0f23',
+    seedColor: '#f6d59e',
+    foamHex: '#f3a1b5',
+    foamTopHex: '#fce0e7',
+    dustHex: '#2c6120',
+    berryHex: '#c82b47',
+    dot: '#e89eb0',
+  },
+  ube: {
+    label: 'Ube Whip',
+    compoteTop: '#7a42b8',
+    compoteDeep: '#3d1969',
+    seedColor: '#e9dbfa',
+    foamHex: '#b48ee2',
+    foamTopHex: '#e3d3f8',
+    dustHex: '#8d2d4a',
+    berryHex: '#6c3baa',
+    dot: '#bfa3e2',
+  },
+  vanilla: {
+    label: 'Salted Cream',
+    compoteTop: '#b86b2b',
+    compoteDeep: '#5e300d',
+    seedColor: '#241509',
+    foamHex: '#f4ead8',
+    foamTopHex: '#fffdf7',
+    dustHex: '#2c6120',
+    berryHex: '#c82b47',
+    dot: '#e2d4b7',
+  },
+};
+let currentFoamKey = 'strawberry';
+
+// LAYER 02 TEXTURE: Jammy Crushed Berry Compote / Reduction with Real Seeds & Pulp
+function makeCompoteTexture(spec) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#f2e8d5'); // Seamless creamy feather into oat milk above
+  g.addColorStop(0.14, '#e6b2b8');
+  g.addColorStop(0.32, spec.compoteTop);
+  g.addColorStop(0.72, spec.compoteDeep);
+  g.addColorStop(1, spec.compoteDeep);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 256);
+
+  // Creamy oat-milk wisps dipping softly into the upper berry boundary
+  for (let i = 0; i < 42; i++) {
+    const x = (i / 42) * 1024 + Math.sin(i * 2.7) * 14;
+    const h = 34 + (i % 4) * 16;
+    const wg = ctx.createLinearGradient(0, 0, 0, h * 1.6);
+    wg.addColorStop(0, 'rgba(244, 235, 218, 0.9)');
+    wg.addColorStop(1, 'rgba(244, 235, 218, 0)');
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.ellipse(x, 12, 22 + (i % 3) * 9, h, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Tiny real strawberry achenes / vanilla specks suspended in the compote
+  for (let i = 0; i < 220; i++) {
+    const x = (Math.sin(i * 45.3) * 0.5 + 0.5) * 1024;
+    const y = 68 + (Math.cos(i * 19.7) * 0.5 + 0.5) * 176;
+    ctx.fillStyle = spec.seedColor;
+    ctx.globalAlpha = 0.48;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 2.2, 1.2, (i % 6) * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  return tex;
+}
+
+// LAYER 03 TEXTURE: Cold-Pressed Velvet Oat Milk with Bottom Blush Wisps
+function makeOatMilkTexture() {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 512;
   const ctx = c.getContext('2d');
-
-  const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#1e4b16');
-  grad.addColorStop(0.42, '#2d6822');
-  grad.addColorStop(0.76, '#488837');
-  grad.addColorStop(0.93, '#7cb062');
-  grad.addColorStop(1, '#e8e2d0');
-  ctx.fillStyle = grad;
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#faf5ea');
+  g.addColorStop(0.76, '#f4ecdc');
+  g.addColorStop(0.94, '#f2e5d4');
+  g.addColorStop(1, '#eed8d3');
+  ctx.fillStyle = g;
   ctx.fillRect(0, 0, 1024, 512);
 
-  for (let i = 0; i < 24; i++) {
-    const x = (i / 24) * 1024 + Math.cos(i * 2.1) * 24;
-    const y = 90 + (i % 6) * 44;
-    ctx.fillStyle = 'rgba(20, 54, 15, 0.22)';
+  // Delicate silky vertical milk clouds
+  for (let i = 0; i < 28; i++) {
+    const x = (i / 28) * 1024;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
     ctx.beginPath();
-    ctx.ellipse(x, y, 68, 22, 0.18 * Math.sin(i), 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Creamy oat-milk wisps rising into the lower matcha boundary
-  for (let i = 0; i < 44; i++) {
-    const x = (i / 44) * 1024 + Math.sin(i * 3.1) * 16;
-    const h = 65 + (i % 5) * 26;
-    const g2 = ctx.createLinearGradient(0, 512 - h, 0, 512);
-    g2.addColorStop(0, 'rgba(246, 239, 224, 0)');
-    g2.addColorStop(1, 'rgba(246, 239, 224, 0.85)');
-    ctx.fillStyle = g2;
-    ctx.beginPath();
-    ctx.ellipse(x, 512 - h * 0.28, 26 + (i % 3) * 10, h, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, 220 + Math.sin(i) * 50, 38, 150, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -332,104 +573,145 @@ function makeMatchaMarbleTexture() {
   return tex;
 }
 
-function makeOatMilkTexture() {
+// LAYER 04 TEXTURE: Stone-Milled Uji Matcha Marbling into Oat Milk Below
+function makeMatchaMarbleTexture() {
   const c = document.createElement('canvas');
-  c.width = 512;
+  c.width = 1024;
   c.height = 512;
   const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#f7f1e3');
-  g.addColorStop(0.65, '#efe5cf');
-  g.addColorStop(1, '#e3d6bc');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 512, 512);
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, '#184211');
+  grad.addColorStop(0.38, '#28621d');
+  grad.addColorStop(0.72, '#448533');
+  grad.addColorStop(0.91, '#7eb263');
+  grad.addColorStop(1, '#f4ecdb');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Deep ceremonial chasen whisk ribbons
+  for (let i = 0; i < 28; i++) {
+    const x = (i / 28) * 1024 + Math.cos(i * 2.1) * 24;
+    const y = 85 + (i % 6) * 44;
+    ctx.fillStyle = 'rgba(16, 48, 12, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 72, 20, 0.16 * Math.sin(i), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Organic feathery matcha fingers sinking into the oat milk cloud
+  for (let i = 0; i < 48; i++) {
+    const x = (i / 48) * 1024 + Math.sin(i * 3.1) * 14;
+    const h = 70 + (i % 5) * 28;
+    const g2 = ctx.createLinearGradient(0, 512 - h, 0, 512);
+    g2.addColorStop(0, 'rgba(250, 245, 234, 0)');
+    g2.addColorStop(1, 'rgba(250, 245, 234, 0.92)');
+    ctx.fillStyle = g2;
+    ctx.beginPath();
+    ctx.ellipse(x, 512 - h * 0.26, 24 + (i % 3) * 10, h, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
   return tex;
 }
 
+const compoteTex = makeCompoteTexture(FLAVORS.strawberry);
+const compoteMat = new THREE.MeshPhysicalMaterial({
+  map: compoteTex,
+  roughness: 0.2,
+  clearcoat: 0.55,
+  clearcoatRoughness: 0.14,
+});
+
+const milkTex = makeOatMilkTexture();
 const milkMat = new THREE.MeshPhysicalMaterial({
-  map: makeOatMilkTexture(),
-  roughness: 0.26,
-  metalness: 0.0,
-  clearcoat: 0.35,
-  clearcoatRoughness: 0.2,
+  map: milkTex,
+  roughness: 0.24,
+  clearcoat: 0.38,
+  clearcoatRoughness: 0.18,
 });
 
 const matchaTex = makeMatchaMarbleTexture();
 const matchaMat = new THREE.MeshPhysicalMaterial({
   map: matchaTex,
-  roughness: 0.24,
-  metalness: 0.0,
-  clearcoat: 0.42,
-  clearcoatRoughness: 0.18,
+  roughness: 0.22,
+  clearcoat: 0.45,
+  clearcoatRoughness: 0.16,
 });
 
-const FLAVORS = {
-  strawberry: { label: 'Strawberry Cloud', hex: '#f29cb1', topHex: '#fbd3dd', dustHex: '#2c6120', berryHex: '#c82b47', dot: '#e89eb0' },
-  ube: { label: 'Ube Whip', hex: '#b38ce0', topHex: '#decbf6', dustHex: '#8d2d4a', berryHex: '#6c3baa', dot: '#bfa3e2' },
-  vanilla: { label: 'Salted Cream', hex: '#f4ead8', topHex: '#fffcf5', dustHex: '#2c6120', berryHex: '#c82b47', dot: '#e2d4b7' },
-};
-let currentFoamKey = 'strawberry';
+const compoteMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 72), compoteMat);
+compoteMesh.renderOrder = 2;
+cupRoot.add(compoteMesh);
 
-const foamMat = new THREE.MeshPhysicalMaterial({
-  color: new THREE.Color(FLAVORS.strawberry.hex),
-  roughness: 0.42,
-  metalness: 0.0,
-  sheen: 0.55,
-  sheenRoughness: 0.42,
-  sheenColor: new THREE.Color('#ffffff'),
-  clearcoat: 0.22,
-});
-
-// Build tapered liquid meshes dynamically updated per frame
-const milkMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64), milkMat);
-milkMesh.renderOrder = 2;
+const milkMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 72), milkMat);
+milkMesh.renderOrder = 3;
 cupRoot.add(milkMesh);
 
-const matchaMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64), matchaMat);
-matchaMesh.renderOrder = 4;
+const matchaMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 72), matchaMat);
+matchaMesh.renderOrder = 5;
 cupRoot.add(matchaMesh);
 
-// Pouring liquid stream coming from above during Step 2 & Step 3!
+// Bright glossy liquid meniscus ring riding the top of the active liquid surface!
+const meniscusMat = new THREE.MeshPhysicalMaterial({
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.52,
+  roughness: 0.06,
+  clearcoat: 1.0,
+  envMapIntensity: 2.2,
+  depthWrite: false,
+});
+const meniscusRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.016, 16, 72), meniscusMat);
+meniscusRing.rotation.x = Math.PI / 2;
+meniscusRing.visible = false;
+meniscusRing.renderOrder = 6;
+cupRoot.add(meniscusRing);
+
+// Active pouring stream + crown splash droplets for Compote, Oat Milk, and Uji Matcha!
 const pourStreamMat = new THREE.MeshPhysicalMaterial({
   color: 0x2d6822,
-  roughness: 0.12,
+  roughness: 0.1,
   clearcoat: 1.0,
   transparent: true,
-  opacity: 0.95,
+  opacity: 0.96,
 });
-const pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.095, 3.6, 28), pourStreamMat);
-pourStream.position.set(0.08, 2.5, 0.04);
+const pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.092, 3.8, 28), pourStreamMat);
+pourStream.position.set(0.06, 2.5, 0.04);
 pourStream.visible = false;
 pourStream.renderOrder = 6;
 cupRoot.add(pourStream);
 
-// Splash crown droplets jumping off the liquid surface during the pour!
 const splashGroup = new THREE.Group();
 cupRoot.add(splashGroup);
-const splashDropGeo = new THREE.SphereGeometry(0.042, 14, 14);
-const splashDrops = Array.from({ length: 10 }, (_, idx) => {
+const splashDropGeo = new THREE.SphereGeometry(0.038, 14, 14);
+const splashDrops = Array.from({ length: 12 }, (_, idx) => {
   const m = new THREE.Mesh(splashDropGeo, pourStreamMat);
   m.renderOrder = 6;
   splashGroup.add(m);
-  return { mesh: m, angle: (idx / 10) * Math.PI * 2, phase: idx * 0.63 };
+  return { mesh: m, angle: (idx / 12) * Math.PI * 2, phase: idx * 0.57 };
 });
 
-// Whipped Cold Foam Crown + Dome Swirl + Ceremonial Dusting (Step 4)
-const foamGroup = new THREE.Group();
-cupRoot.add(foamGroup);
+// ============================================================================
+// 4. LAYER 05: WHIPPED SEA-SALT COLD FOAM CROWN + BENT GLASS STRAW + LABEL
+// ============================================================================
+const foamMat = new THREE.MeshPhysicalMaterial({
+  color: new THREE.Color(FLAVORS.strawberry.foamHex),
+  roughness: 0.38,
+  sheen: 0.6,
+  sheenRoughness: 0.4,
+  sheenColor: new THREE.Color('#ffffff'),
+  clearcoat: 0.22,
+});
 
-const foamCapBody = new THREE.Mesh(new THREE.CylinderGeometry(1.10, 1.05, 0.56, 64), foamMat);
-foamGroup.add(foamCapBody);
-
-function makeWhippedTopTexture(baseHex = '#fbd3dd', dustHex = '#2c6120') {
+function makeWhippedTopTexture(baseHex = '#fce0e7', dustHex = '#2c6120') {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d');
 
-  // Radial whipped cream shading with soft swirl grooves
   const g = ctx.createRadialGradient(256, 256, 12, 256, 256, 256);
   g.addColorStop(0, '#ffffff');
   g.addColorStop(0.55, baseHex);
@@ -437,13 +719,13 @@ function makeWhippedTopTexture(baseHex = '#fbd3dd', dustHex = '#2c6120') {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Delicate sifted ceremonial powder mist across one crescent of the foam!
-  for (let i = 0; i < 1400; i++) {
+  // Fine sifted ceremonial matcha powder mist across one crescent of the foam
+  for (let i = 0; i < 1500; i++) {
     const a = (Math.sin(i * 19.13) * 0.5 + 0.5) * Math.PI * 2;
-    const r = Math.pow(Math.sin(i * 73.7) * 0.5 + 0.5, 0.65) * 225;
-    const x = 225 + Math.cos(a) * r * 0.92;
-    const y = 240 + Math.sin(a) * r * 0.78;
-    const sz = 0.7 + (i % 4) * 0.55;
+    const r = Math.pow(Math.sin(i * 73.7) * 0.5 + 0.5, 0.65) * 228;
+    const x = 220 + Math.cos(a) * r * 0.92;
+    const y = 242 + Math.sin(a) * r * 0.78;
+    const sz = 0.65 + (i % 4) * 0.5;
     ctx.fillStyle = dustHex;
     ctx.globalAlpha = 0.16 + (i % 5) * 0.11;
     ctx.beginPath();
@@ -456,85 +738,108 @@ function makeWhippedTopTexture(baseHex = '#fbd3dd', dustHex = '#2c6120') {
   return tex;
 }
 
+const foamGroup = new THREE.Group();
+cupRoot.add(foamGroup);
+
+const rFoamTop = rInnerAt(0.955);
+const rFoamBot = rInnerAt(0.80);
+const foamCapBody = new THREE.Mesh(new THREE.CylinderGeometry(rFoamTop, rFoamBot, 0.52, 72), foamMat);
+foamGroup.add(foamCapBody);
+
 const foamTopMat = new THREE.MeshPhysicalMaterial({
-  map: makeWhippedTopTexture(FLAVORS.strawberry.topHex, FLAVORS.strawberry.dustHex),
-  roughness: 0.38,
-  sheen: 0.6,
+  map: makeWhippedTopTexture(FLAVORS.strawberry.foamTopHex, FLAVORS.strawberry.dustHex),
+  roughness: 0.36,
+  sheen: 0.62,
   clearcoat: 0.24,
 });
-const foamPillowTop = new THREE.Mesh(new THREE.SphereGeometry(1.09, 64, 32, 0, Math.PI * 2, 0, Math.PI * 0.46), foamTopMat);
+const foamPillowTop = new THREE.Mesh(
+  new THREE.SphereGeometry(rFoamTop * 0.995, 64, 32, 0, Math.PI * 2, 0, Math.PI * 0.46),
+  foamTopMat
+);
 foamPillowTop.scale.set(1, 0.28, 1);
-foamPillowTop.position.y = 0.27;
+foamPillowTop.position.y = 0.25;
 foamGroup.add(foamPillowTop);
 
-// Sculpted barista whipped swirl rings on top of the cold foam
-const swirlRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.11, 20, 48), foamTopMat);
+const swirlRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.105, 20, 48), foamTopMat);
 swirlRing1.rotation.x = Math.PI / 2 - 0.05;
-swirlRing1.position.y = 0.41;
+swirlRing1.position.y = 0.38;
 foamGroup.add(swirlRing1);
 
-const swirlRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.085, 18, 40), foamTopMat);
+const swirlRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.082, 18, 40), foamTopMat);
 swirlRing2.rotation.x = Math.PI / 2 + 0.06;
-swirlRing2.position.y = 0.49;
+swirlRing2.position.y = 0.46;
 foamGroup.add(swirlRing2);
 
-// Plump organic strawberry heart + freeze-dried berry crumbs nestled in the cloud
+// Plump strawberry heart garnish nestled into the whipped cloud
 const berryGarnish = new THREE.Group();
 const berryMat = new THREE.MeshPhysicalMaterial({
   color: new THREE.Color(FLAVORS.strawberry.berryHex),
-  roughness: 0.28,
-  clearcoat: 0.55,
-  clearcoatRoughness: 0.18,
+  roughness: 0.26,
+  clearcoat: 0.58,
+  clearcoatRoughness: 0.16,
 });
-// Lathe profile for a realistic rounded strawberry
 const berryPts = [];
 for (let i = 0; i <= 16; i++) {
-  const t = i / 16; // 0 bottom tip -> 1 top shoulder
+  const t = i / 16;
   const y = (t - 0.45) * 0.34;
-  const r = Math.sin(Math.pow(t, 0.68) * Math.PI) * 0.19;
+  const r = Math.sin(Math.pow(t, 0.68) * Math.PI) * 0.185;
   berryPts.push(new THREE.Vector2(Math.max(0.002, r), y));
 }
 const berryBody = new THREE.Mesh(new THREE.LatheGeometry(berryPts, 32), berryMat);
 berryGarnish.add(berryBody);
-berryGarnish.position.set(-0.28, 0.50, 0.22);
+berryGarnish.position.set(-0.27, 0.47, 0.21);
 berryGarnish.rotation.set(0.42, 0.3, -0.52);
 foamGroup.add(berryGarnish);
 
-// Delicate freeze-dried berry & matcha micro-crumbs sitting on the swirl
+// Micro-crumb ceremonial garnish
 const dustGroup = new THREE.Group();
 const dustMat = new THREE.MeshStandardMaterial({ color: 0x2c6120, roughness: 0.85 });
-const speckGeo = new THREE.DodecahedronGeometry(0.011, 0);
-for (let i = 0; i < 42; i++) {
+const speckGeo = new THREE.DodecahedronGeometry(0.0105, 0);
+for (let i = 0; i < 40; i++) {
   const a = i * 2.39996;
-  const rad = Math.sqrt((i + 0.5) / 42) * 0.76;
+  const rad = Math.sqrt((i + 0.5) / 40) * 0.74;
   const sp = new THREE.Mesh(speckGeo, dustMat);
   const x = Math.cos(a) * rad;
   const z = Math.sin(a) * rad;
-  const domeY = 0.39 + Math.sqrt(Math.max(0, 1 - rad * rad)) * 0.16;
+  const domeY = 0.36 + Math.sqrt(Math.max(0, 1 - rad * rad)) * 0.16;
   sp.position.set(x, domeY, z);
   sp.scale.set(1 + (i % 3) * 0.35, 0.6, 1);
   dustGroup.add(sp);
 }
 foamGroup.add(dustGroup);
-foamGroup.renderOrder = 5;
+foamGroup.renderOrder = 6;
 
-// 3. BOROSILICATE GREEN GLASS STRAW & CAFE STICKER LABEL (Step 4 Finishing Touches)
-const strawMat = new THREE.MeshPhysicalMaterial({
-  color: 0x5ea352,
+// Realistic Bent Hollow Borosilicate Green Glass Straw!
+const strawCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-0.08, -1.18, 0.04),
+  new THREE.Vector3(0.24, 1.48, -0.05),
+  new THREE.Vector3(0.32, 1.98, -0.06),
+  new THREE.Vector3(0.58, 2.36, -0.02),
+]);
+const strawGroup = new THREE.Group();
+const strawOuterMat = new THREE.MeshPhysicalMaterial({
+  color: 0x6ab35c,
   transparent: true,
-  opacity: 0.78,
-  roughness: 0.08,
+  opacity: 0.72,
+  roughness: 0.04,
+  metalness: 0.06,
   clearcoat: 1.0,
-  envMapIntensity: 2.0,
+  envMapIntensity: 2.5,
 });
-const strawMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 3.65, 32), strawMat);
-strawMesh.rotation.z = -0.15;
-strawMesh.rotation.x = 0.06;
-strawMesh.position.set(0.36, 0.55, -0.08);
-strawMesh.renderOrder = 6;
-cupRoot.add(strawMesh);
+const strawInnerMat = new THREE.MeshPhysicalMaterial({
+  color: 0xdff5d8,
+  transparent: true,
+  opacity: 0.36,
+  roughness: 0.08,
+  side: THREE.BackSide,
+});
+const strawOuter = new THREE.Mesh(new THREE.TubeGeometry(strawCurve, 64, 0.064, 24, false), strawOuterMat);
+const strawInner = new THREE.Mesh(new THREE.TubeGeometry(strawCurve, 64, 0.044, 20, false), strawInnerMat);
+strawGroup.add(strawInner, strawOuter);
+strawGroup.renderOrder = 7;
+cupRoot.add(strawGroup);
 
-// Curved Cafe Receipt Sticker adhered to outer fluted glass!
+// Curved Cafe Receipt Sticker adhered to outer fluted glass
 function makeStickerTexture(flavorTitle = 'Strawberry Cloud') {
   const c = document.createElement('canvas');
   c.width = 640;
@@ -568,32 +873,32 @@ function makeStickerTexture(flavorTitle = 'Strawberry Cloud') {
   ctx.textAlign = 'left';
   ctx.fillStyle = '#172118';
   ctx.font = '700 54px Georgia, serif';
-  ctx.fillText(flavorTitle, 54, 174);
+  ctx.fillText(flavorTitle, 54, 172);
 
   ctx.fillStyle = '#3b7230';
-  ctx.font = '700 30px system-ui, -apple-system, sans-serif';
-  ctx.fillText('ICED UJI MATCHA LATTE', 54, 224);
+  ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText('5-LAYER ICED UJI MATCHA', 54, 218);
 
   ctx.fillStyle = '#556154';
-  ctx.font = '600 25px ui-monospace, Consolas, monospace';
-  ctx.fillText('• 140ML BARISTA OAT CLOUD', 54, 286);
-  ctx.fillText('• 4.0G FIRST-HARVEST UJI', 54, 326);
-  ctx.fillText('• SEA-SALT WHIPPED CAP', 54, 366);
+  ctx.font = '600 24px ui-monospace, Consolas, monospace';
+  ctx.fillText('• 35ML HOUSE FRUIT COMPOTE', 54, 274);
+  ctx.fillText('• 140ML BARISTA OAT CLOUD', 54, 312);
+  ctx.fillText('• 4.0G FIRST-HARVEST UJI', 54, 350);
+  ctx.fillText('• SEA-SALT WHIPPED CROWN', 54, 388);
 
-  // Circular Cafe Stamp Seal
   ctx.save();
-  ctx.translate(510, 336);
+  ctx.translate(514, 338);
   ctx.rotate(-0.2);
   ctx.strokeStyle = '#9e3855';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.arc(0, 0, 52, 0, Math.PI * 2);
+  ctx.arc(0, 0, 50, 0, Math.PI * 2);
   ctx.stroke();
   ctx.fillStyle = '#9e3855';
-  ctx.font = '800 20px system-ui, sans-serif';
+  ctx.font = '800 19px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('SMALL', 0, -4);
-  ctx.fillText('BATCH', 0, 20);
+  ctx.fillText('FIVE', 0, -4);
+  ctx.fillText('LAYERS', 0, 19);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(c);
@@ -603,36 +908,42 @@ function makeStickerTexture(flavorTitle = 'Strawberry Cloud') {
 }
 
 const stickerGeo = new THREE.CylinderGeometry(
-  rAt(0.54) + 0.012,
-  rAt(0.24) + 0.012,
-  H * 0.30,
-  48,
+  rOuterAt(0.55) + 0.018,
+  rOuterAt(0.26) + 0.018,
+  H * 0.29,
+  56,
   1,
   true,
-  -0.46,
-  0.92
+  -0.44,
+  0.88
 );
 const stickerMat = new THREE.MeshPhysicalMaterial({
   map: makeStickerTexture(FLAVORS.strawberry.label),
   transparent: true,
-  roughness: 0.65,
+  roughness: 0.62,
   clearcoat: 0.08,
 });
 const stickerMesh = new THREE.Mesh(stickerGeo, stickerMat);
-stickerMesh.position.y = -H * 0.11;
-stickerMesh.renderOrder = 10;
+stickerMesh.position.y = -H * 0.095;
+stickerMesh.renderOrder = 11;
 cupRoot.add(stickerMesh);
 
 function setFoamFlavor(key) {
   if (!FLAVORS[key]) return;
   currentFoamKey = key;
   const spec = FLAVORS[key];
-  foamMat.color.set(spec.hex);
+
+  compoteMat.map.dispose();
+  compoteMat.map = makeCompoteTexture(spec);
+  compoteMat.needsUpdate = true;
+
+  foamMat.color.set(spec.foamHex);
   foamTopMat.map.dispose();
-  foamTopMat.map = makeWhippedTopTexture(spec.topHex, spec.dustHex);
+  foamTopMat.map = makeWhippedTopTexture(spec.foamTopHex, spec.dustHex);
   foamTopMat.needsUpdate = true;
   berryMat.color.set(spec.berryHex);
   dustMat.color.set(spec.dustHex);
+
   stickerMat.map.dispose();
   stickerMat.map = makeStickerTexture(spec.label);
   stickerMat.needsUpdate = true;
@@ -659,7 +970,7 @@ document.getElementById('replay-pour-btn').addEventListener('click', () => {
   window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
 });
 
-// Helper to shape tapered cylinder geometry cleanly as fill levels change
+// Shape inner tapered liquid layers cleanly inside the thick glass cavity
 function updateTaperedLayer(mesh, yBottomNorm, yTopNorm) {
   const hFrac = yTopNorm - yBottomNorm;
   if (hFrac <= 0.004) {
@@ -667,11 +978,11 @@ function updateTaperedLayer(mesh, yBottomNorm, yTopNorm) {
     return;
   }
   mesh.visible = true;
-  const rBot = rAt(yBottomNorm) * 0.945;
-  const rTop = rAt(yTopNorm) * 0.945;
+  const rBot = rInnerAt(yBottomNorm) * 0.992;
+  const rTop = rInnerAt(yTopNorm) * 0.992;
   const layerH = H * hFrac;
   mesh.geometry.dispose();
-  mesh.geometry = new THREE.CylinderGeometry(rTop, rBot, layerH, 64);
+  mesh.geometry = new THREE.CylinderGeometry(rTop, rBot, layerH, 72);
   mesh.position.y = -H / 2 + H * (yBottomNorm + hFrac * 0.5);
 }
 
@@ -683,10 +994,9 @@ function smoothstep(e0, e1, x) {
   return t * t * (3 - 2 * t);
 }
 
-// Scroll progress tracking (0.0 at top of Step 1 -> 1.0 at Step 4)
 let targetProgress = 0;
 let smoothProgress = 0;
-let overrideProgress = null; // exposed for deterministic Reel filming!
+let overrideProgress = null;
 
 function readScrollProgress() {
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -694,7 +1004,7 @@ function readScrollProgress() {
 }
 
 function syncActiveStepUI(p) {
-  const step = p < 0.22 ? 0 : p < 0.52 ? 1 : p < 0.80 ? 2 : 3;
+  const step = p < 0.16 ? 0 : p < 0.38 ? 1 : p < 0.62 ? 2 : p < 0.84 ? 3 : 4;
   if (document.body.dataset.step !== String(step)) {
     document.body.dataset.step = String(step);
     document.querySelectorAll('.rail-dot').forEach((d) => {
@@ -714,12 +1024,10 @@ function updateLayoutPlacement() {
   camera.updateProjectionMatrix();
 
   if (w <= 900) {
-    // Mobile: position 3D cup cleanly in the lower half of the screen so it NEVER collides with top text!
-    cupRoot.position.set(0, -1.32, 0);
-    cupRoot.scale.setScalar(0.66);
+    cupRoot.position.set(0, -1.34, 0);
+    cupRoot.scale.setScalar(0.65);
   } else {
-    // Desktop/Laptop: position 3D cup in the right half column beside editorial copy
-    cupRoot.position.set(1.48, -0.08, 0);
+    cupRoot.position.set(1.48, -0.10, 0);
     cupRoot.scale.setScalar(1.0);
   }
 }
@@ -741,85 +1049,107 @@ function animate(now) {
   const p = smoothProgress;
   syncActiveStepUI(p);
 
-  // Stage timings across scroll 0 -> 1:
-  // 0.00 - 0.18: Ice settles in chilled glass
-  // 0.18 - 0.46: Barista Oat Milk pours from 0.06 -> 0.48 height; ice buoys upward
-  // 0.48 - 0.76: Ceremonial Uji Matcha pours above milk from 0.48 -> 0.77 height
-  // 0.76 - 0.98: Strawberry Cold Foam crowns 0.77 -> 0.93 + glass straw slides in + cafe label stamps on!
-  const milkFill = smoothstep(0.14, 0.44, p) * 0.45; // bottom 0.05 .. 0.50
-  const matchaFill = smoothstep(0.47, 0.76, p) * 0.28; // 0.50 .. 0.78
-  const foamFill = smoothstep(0.76, 0.94, p); // 0 .. 1
+  // =========================================================================
+  // 5-LAYER PROGRESSIVE SCROLL CHOREOGRAPHY (0.00 -> 1.00)
+  //   0.00 - 0.14: Layer 1 — Chilled fluted glass & crystal ice
+  //   0.14 - 0.34: Layer 2 — Crushed Berry Compote spoons into base (0.115 -> 0.280)
+  //   0.36 - 0.58: Layer 3 — Barista Oat Milk cascades above fruit (0.280 -> 0.595)
+  //   0.60 - 0.82: Layer 4 — First-Harvest Uji Matcha pours over dark band (0.595 -> 0.820)
+  //   0.83 - 0.98: Layer 5 — Whipped Sea-Salt Foam Crown + Bent Straw + Bar Ticket!
+  // =========================================================================
+  const baseFloor = SHAM_TOP_NORM; // 0.115 right above solid crystal sham base
+  const compoteFill = smoothstep(0.12, 0.33, p) * 0.165; // up to 0.280
+  const milkFill = smoothstep(0.35, 0.58, p) * 0.315;    // up to 0.595
+  const matchaFill = smoothstep(0.60, 0.82, p) * 0.225;  // up to 0.820
+  const foamFill = smoothstep(0.83, 0.95, p);            // 0 .. 1
 
-  const baseFloor = 0.055;
-  const milkTop = baseFloor + milkFill;
+  const compoteTop = baseFloor + compoteFill;
+  const milkTop = compoteTop + milkFill;
   const matchaTop = milkTop + matchaFill;
 
-  updateTaperedLayer(milkMesh, baseFloor, milkFill > 0.005 ? milkTop : baseFloor);
-  updateTaperedLayer(matchaMesh, matchaFill > 0.005 ? milkTop - 0.018 : matchaTop, matchaTop);
-  matchaTex.offset.x = reducedMotion ? (p * 0.45) % 1 : (p * 0.45 + now * 0.00004) % 1;
+  updateTaperedLayer(compoteMesh, baseFloor, compoteFill > 0.004 ? compoteTop : baseFloor);
+  updateTaperedLayer(milkMesh, milkFill > 0.004 ? compoteTop - 0.012 : milkTop, milkTop);
+  updateTaperedLayer(matchaMesh, matchaFill > 0.004 ? milkTop - 0.016 : matchaTop, matchaTop);
 
-  // Active pouring stream during Milk pour (ivory) and Matcha pour (emerald)
-  const milkPourActive = p > 0.15 && p < 0.42;
-  const matchaPourActive = p > 0.47 && p < 0.74;
-  if (milkPourActive || matchaPourActive) {
+  matchaTex.offset.x = reducedMotion ? (p * 0.45) % 1 : (p * 0.45 + now * 0.00004) % 1;
+  compoteTex.offset.x = (p * 0.2) % 1;
+
+  // Glossy liquid meniscus ring tracks the highest liquid surface before foam caps it
+  const activeLiquidTop = matchaFill > 0.004 ? matchaTop : milkFill > 0.004 ? milkTop : compoteFill > 0.004 ? compoteTop : 0;
+  if (activeLiquidTop > 0 && foamFill < 0.6) {
+    meniscusRing.visible = true;
+    const rMen = rInnerAt(activeLiquidTop) * 0.985;
+    meniscusRing.scale.set(rMen, rMen, 1);
+    meniscusRing.position.y = -H / 2 + H * activeLiquidTop;
+  } else {
+    meniscusRing.visible = false;
+  }
+
+  // Active pouring stream for Compote (ruby/ube/caramel), Milk (ivory), and Matcha (emerald)
+  const compotePour = p > 0.13 && p < 0.32;
+  const milkPour = p > 0.36 && p < 0.56;
+  const matchaPour = p > 0.61 && p < 0.80;
+  if (compotePour || milkPour || matchaPour) {
     pourStream.visible = true;
-    pourStreamMat.color.set(milkPourActive ? 0xf3ead8 : 0x2c6820);
-    const surfaceY = -H / 2 + H * (milkPourActive ? milkTop : matchaTop);
-    const streamTop = H / 2 + 2.2;
+    const spec = FLAVORS[currentFoamKey];
+    pourStreamMat.color.set(compotePour ? spec.compoteTop : milkPour ? '#f5ede0' : '#29651e');
+    const surfaceNorm = compotePour ? compoteTop : milkPour ? milkTop : matchaTop;
+    const surfaceY = -H / 2 + H * surfaceNorm;
+    const streamTop = H / 2 + 2.3;
     const streamLen = Math.max(0.2, streamTop - surfaceY);
-    pourStream.scale.set(1, streamLen / 3.6, 1);
+    pourStream.scale.set(compotePour ? 1.15 : 1, streamLen / 3.8, compotePour ? 1.15 : 1);
     pourStream.position.y = surfaceY + streamLen / 2;
 
     splashGroup.visible = true;
     splashDrops.forEach((d) => {
-      const cycle = (p * 18 + d.phase + now * 0.003) % 1;
-      const rad = 0.10 + cycle * 0.34;
-      const arcY = Math.sin(cycle * Math.PI) * 0.22;
+      const cycle = (p * 20 + d.phase + (reducedMotion ? 0 : now * 0.003)) % 1;
+      const rad = 0.09 + cycle * 0.34;
+      const arcY = Math.sin(cycle * Math.PI) * 0.21;
       d.mesh.position.set(
-        0.08 + Math.cos(d.angle) * rad,
+        0.06 + Math.cos(d.angle) * rad,
         surfaceY + 0.02 + arcY,
         0.04 + Math.sin(d.angle) * rad
       );
-      d.mesh.scale.setScalar(Math.max(0.15, 1 - cycle * 0.75));
+      d.mesh.scale.setScalar(Math.max(0.14, 1 - cycle * 0.76));
     });
   } else {
     pourStream.visible = false;
     splashGroup.visible = false;
   }
 
-  // Ice cubes buoy upward smoothly as liquid rises
-  const liquidFloat = smoothstep(0.18, 0.68, p);
+  // Crystal ice cubes buoy upward smoothly as liquid rises from compote -> milk -> matcha
+  const liquidFloat = smoothstep(0.18, 0.78, p);
   iceMeshes.forEach(({ mesh, cfg }, idx) => {
-    const bob = reducedMotion ? 0 : Math.sin(now * 0.0018 + idx * 1.3) * 0.025;
+    const bob = reducedMotion ? 0 : Math.sin(now * 0.0018 + idx * 1.3) * 0.022;
     mesh.position.y = cfg.yRest + (cfg.yFloat - cfg.yRest) * liquidFloat + bob;
-    mesh.rotation.y = cfg.ry + p * 0.9 + (reducedMotion ? 0 : Math.sin(now * 0.001 + idx) * 0.06);
+    mesh.rotation.y = cfg.ry + p * 0.95 + (reducedMotion ? 0 : Math.sin(now * 0.001 + idx) * 0.05);
   });
 
-  // Cold Foam Crown
+  // Whipped Cold Foam Crown settles onto the rim in Layer 5
   if (foamFill > 0.01) {
     foamGroup.visible = true;
     const foamBaseY = -H / 2 + H * matchaTop;
-    foamGroup.position.y = foamBaseY + 0.18 * foamFill;
+    foamGroup.position.y = foamBaseY + 0.19 * foamFill;
     foamGroup.scale.set(0.92 + 0.08 * foamFill, Math.max(0.05, foamFill), 0.92 + 0.08 * foamFill);
   } else {
     foamGroup.visible = false;
   }
 
-  // Borosilicate Glass Straw slides down into the drink at finish
-  const strawIn = smoothstep(0.79, 0.95, p);
-  strawMesh.visible = strawIn > 0.01;
-  strawMesh.position.y = 2.5 - (2.5 - 0.52) * strawIn;
+  // Bent Borosilicate Glass Straw slides smoothly into the drink
+  const strawIn = smoothstep(0.85, 0.97, p);
+  strawGroup.visible = strawIn > 0.01;
+  strawGroup.position.y = (1 - strawIn) * 2.1;
 
-  // Cafe Receipt Sticker presses smoothly onto the front glass at finish
-  const stickerIn = smoothstep(0.83, 0.97, p);
+  // Cafe Receipt Sticker presses smoothly onto the front fluted glass
+  const stickerIn = smoothstep(0.87, 0.985, p);
   stickerMesh.visible = stickerIn > 0.01;
   stickerMat.opacity = stickerIn;
-  const popScale = stickerIn < 1 ? 1.08 - 0.08 * stickerIn : 1.0;
+  const popScale = stickerIn < 1 ? 1.07 - 0.07 * stickerIn : 1.0;
   stickerMesh.scale.set(popScale, popScale, popScale);
 
-  // Subtle physical camera & glass rotation as user scrolls
-  cupRoot.rotation.y = -0.32 + p * 0.36 + (reducedMotion ? 0 : Math.sin(now * 0.0007) * 0.03);
-  cupRoot.rotation.x = 0.08 - p * 0.04;
+  // Gentle physical glass rotation across scroll so the 3D flutes catch studio light
+  cupRoot.rotation.y = -0.36 + p * 0.44 + (reducedMotion ? 0 : Math.sin(now * 0.0007) * 0.028);
+  cupRoot.rotation.x = 0.09 - p * 0.045;
 
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
@@ -831,6 +1161,7 @@ window.matchaScrollDebug = () => ({
   progress: Number(smoothProgress.toFixed(3)),
   step: Number(document.body.dataset.step),
   foamFlavor: currentFoamKey,
+  compoteVisible: compoteMesh.visible,
   milkVisible: milkMesh.visible,
   matchaVisible: matchaMesh.visible,
   foamVisible: foamGroup.visible,
