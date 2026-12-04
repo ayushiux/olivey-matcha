@@ -68,7 +68,7 @@ body {
   transition-timing-function: var(--ease);
 }
 
-body[data-step="2"] .site-nav {
+body[data-step="3"] .site-nav {
   background: rgba(21, 33, 23, 0.76);
   color: var(--ink-on-dark);
   border-bottom-color: var(--line-dark);
@@ -158,7 +158,7 @@ body[data-step="2"] .site-nav {
   transition-timing-function: var(--ease);
 }
 
-body[data-step="2"] .cta-pill {
+body[data-step="3"] .cta-pill {
   background: var(--cream);
   color: var(--espresso-forest);
 }
@@ -201,7 +201,7 @@ body[data-step="2"] .cta-pill {
   transition-timing-function: var(--ease);
 }
 
-body[data-step="2"] .rail-dot {
+body[data-step="3"] .rail-dot {
   color: var(--cream);
 }
 
@@ -227,6 +227,16 @@ body[data-step="2"] .rail-dot {
 .band-light {
   background: linear-gradient(180deg, #f7f4ec 0%, #f2ede0 100%);
   color: var(--ink);
+}
+
+.band-blush {
+  background: linear-gradient(180deg, #f5ebe8 0%, #efe1dc 100%);
+  color: var(--ink);
+  border-top: 1px solid var(--line-light);
+}
+
+.band-blush .step-kicker {
+  color: #9b2c43;
 }
 
 .band-cream {
