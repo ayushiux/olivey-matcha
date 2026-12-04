@@ -1,15 +1,15 @@
 :root {
-  --cream: #f5f1e7;
-  --cream-warm: #ede6d6;
-  --espresso-forest: #152117;
-  --ink: #172118;
-  --ink-soft: #556154;
-  --ink-on-dark: #f5f1e7;
-  --ink-soft-dark: rgba(245, 241, 231, 0.72);
-  --matcha: #3b7230;
+  --cream: #f2e2cf;
+  --cream-warm: #e6d0b7;
+  --espresso-forest: #1c2416;
+  --ink: #221d17;
+  --ink-soft: #5c5043;
+  --ink-on-dark: #f6ecde;
+  --ink-soft-dark: rgba(246, 236, 222, 0.76);
+  --matcha: #3f6b24;
   --berry: #e89eb0;
-  --line-light: rgba(23, 33, 24, 0.1);
-  --line-dark: rgba(245, 241, 231, 0.14);
+  --line-light: rgba(34, 29, 23, 0.12);
+  --line-dark: rgba(246, 236, 222, 0.16);
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -60,7 +60,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 16px 40px;
-  background: rgba(245, 241, 231, 0.72);
+  background: rgba(242, 226, 207, 0.76);
   backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--line-light);
   transition-property: background-color, color, border-color;
@@ -69,7 +69,7 @@ body {
 }
 
 body[data-step="3"] .site-nav {
-  background: rgba(21, 33, 23, 0.76);
+  background: rgba(28, 36, 22, 0.8);
   color: var(--ink-on-dark);
   border-bottom-color: var(--line-dark);
 }
@@ -225,22 +225,22 @@ body[data-step="3"] .rail-dot {
 }
 
 .band-light {
-  background: linear-gradient(180deg, #f7f4ec 0%, #f2ede0 100%);
+  background: linear-gradient(180deg, #f5e6d4 0%, #ebd6be 100%);
   color: var(--ink);
 }
 
 .band-blush {
-  background: linear-gradient(180deg, #f5ebe8 0%, #efe1dc 100%);
+  background: linear-gradient(180deg, #f3dfd5 0%, #e9cfc2 100%);
   color: var(--ink);
   border-top: 1px solid var(--line-light);
 }
 
 .band-blush .step-kicker {
-  color: #9b2c43;
+  color: #8f263c;
 }
 
 .band-cream {
-  background: linear-gradient(180deg, #f2ede0 0%, #e9e1cf 100%);
+  background: linear-gradient(180deg, #f2e3d0 0%, #e7d2b9 100%);
   color: var(--ink);
   border-top: 1px solid var(--line-light);
 }
@@ -263,18 +263,18 @@ body[data-step="3"] .rail-dot {
 }
 
 .band-dark {
-  background: linear-gradient(180deg, #18271b 0%, #101b12 100%);
+  background: linear-gradient(180deg, #212a19 0%, #171e12 100%);
   color: var(--ink-on-dark);
 }
 
 .band-finale {
-  background: linear-gradient(180deg, #f5f0e5 0%, #ebe3d2 100%);
+  background: linear-gradient(180deg, #f4e5d3 0%, #e6cfb6 100%);
   color: var(--ink);
   min-height: 104vh;
 }
 
 .copy-col {
-  max-width: 470px;
+  max-width: 455px;
   position: relative;
   z-index: 30;
 }
